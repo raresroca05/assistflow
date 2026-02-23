@@ -1,9 +1,13 @@
 import { auth } from "@/lib/auth";
 import { UserService } from "@/services/user.service";
+import { applyRateLimit } from "@/lib/with-rate-limit";
 import { errorResponse, unauthorized } from "@/lib/errors";
 
 export async function GET() {
   try {
+    const limited = await applyRateLimit();
+    if (limited) return limited;
+
     const session = await auth();
     if (!session?.user?.id) return unauthorized();
 

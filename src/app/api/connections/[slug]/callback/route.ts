@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { ConnectionService } from "@/services/connection.service";
+import { applyRateLimit } from "@/lib/with-rate-limit";
 import { errorResponse, unauthorized } from "@/lib/errors";
 
 // POST /api/connections/[slug]/callback — handle OAuth callback
@@ -8,6 +9,9 @@ export async function POST(
   { params }: { params: Promise<{ slug: string }> },
 ) {
   try {
+    const limited = await applyRateLimit();
+    if (limited) return limited;
+
     const session = await auth();
     if (!session?.user?.id) return unauthorized();
 

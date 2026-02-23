@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { AdminService } from "@/services/admin.service";
+import { applyRateLimit } from "@/lib/with-rate-limit";
 import { errorResponse, unauthorized, forbidden } from "@/lib/errors";
 import type { Role } from "@/generated/prisma/client";
 
@@ -24,6 +25,9 @@ export async function GET() {
 // PATCH /api/admin/toolkits — toggle toolkit enabled
 export async function PATCH(request: Request) {
   try {
+    const limited = await applyRateLimit();
+    if (limited) return limited;
+
     const session = await auth();
     if (!session?.user?.id) return unauthorized();
     if ((session.user as { role?: Role }).role !== "ADMIN") return forbidden();
