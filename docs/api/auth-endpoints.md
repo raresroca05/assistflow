@@ -1,32 +1,49 @@
 # Auth API Endpoints
 
-> **Status:** Endpoints will be fully documented when the `feature/auth` PR is merged.
+## Implementation Notes
 
-## Planned Endpoints
+Authentication is implemented using **server actions** (not traditional API routes) for login, register, forgot-password, and reset-password. This is the React 19 / Next.js 16 recommended pattern — forms submit directly to server functions using `useActionState`.
 
-| Method | Path | Description |
+The only traditional API route is the password change endpoint, which is called from the settings page.
+
+## Server Actions (form-based)
+
+| Action | File | Description |
 |--------|------|-------------|
-| `POST` | `/api/auth/register` | Register a new user account |
-| `POST` | `/api/auth/login` | Authenticate with email/password |
-| `POST` | `/api/auth/logout` | End the current session |
-| `GET` | `/api/auth/session` | Get the current session (NextAuth built-in) |
-| `POST` | `/api/auth/forgot-password` | Request a password reset email |
-| `POST` | `/api/auth/reset-password` | Reset password with token |
-| `GET/POST` | `/api/auth/callback/google` | Google OAuth callback (NextAuth built-in) |
+| `loginAction` | `src/app/(auth)/actions.ts` | Authenticate with email/password via NextAuth |
+| `registerAction` | `src/app/(auth)/actions.ts` | Register a new user account |
+| `forgotPasswordAction` | `src/app/(auth)/actions.ts` | Request a password reset token |
+| `resetPasswordAction` | `src/app/(auth)/actions.ts` | Reset password using token from email |
+| `googleSignInAction` | `src/app/(auth)/actions.ts` | Initiate Google OAuth flow |
 
-## Authentication
+## API Routes
 
-All auth endpoints are public (no session required), except `/api/auth/logout` and `/api/auth/session`.
+| Method | Path | Auth Required | Description |
+|--------|------|---------------|-------------|
+| `POST` | `/api/auth/change-password` | Yes | Change password (requires current password) |
+| `GET/POST` | `/api/auth/[...nextauth]` | — | NextAuth built-in (session, csrf, providers, callbacks) |
 
 ## Rate Limits
 
 | Endpoint | Limit |
 |----------|-------|
-| `POST /api/auth/login` | 5 / 15 min per IP |
-| `POST /api/auth/register` | 3 / hour per IP |
-| `POST /api/auth/forgot-password` | 3 / hour per IP |
+| Login | 5 / 15 min per IP |
+| Register | 3 / hour per IP |
+| Forgot password | 3 / hour per IP |
 
-## Notes
+## Security Controls
 
-- Registration and login errors use generic messages to prevent user enumeration
-- See [auth-security.md](../security/auth-security.md) for detailed security controls
+- **Generic error messages**: All auth failures return the same message to prevent user enumeration (ASVS 2.2.2)
+- **Account lockout**: 5 failed login attempts triggers a 15-minute lockout (ASVS 2.2.1)
+- **Password hashing**: argon2id with memoryCost=65536, timeCost=3, parallelism=4 (ASVS 2.4.1)
+- **Database sessions**: Server-side session storage with 24-hour max age (ASVS 3.2.1)
+- **Password reset**: Tokens are single-use, expire after 1 hour, and invalidate all sessions on success
+
+## Password Change Flow
+
+1. User submits current password + new password to `POST /api/auth/change-password`
+2. Service verifies current password against stored argon2id hash
+3. If valid, updates hash, sets `passwordChangedAt`, deletes all other sessions
+4. User must re-authenticate on other devices
+
+See [auth-security.md](../security/auth-security.md) for full security controls.
