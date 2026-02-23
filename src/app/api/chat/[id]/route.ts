@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { ChatService } from "@/services/chat.service";
+import { applyRateLimit } from "@/lib/with-rate-limit";
 import { errorResponse, unauthorized } from "@/lib/errors";
 
 // GET /api/chat/[id] — get messages for a conversation
@@ -30,6 +31,9 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const limited = await applyRateLimit();
+    if (limited) return limited;
+
     const session = await auth();
     if (!session?.user?.id) return unauthorized();
 
@@ -70,6 +74,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const limited = await applyRateLimit();
+    if (limited) return limited;
+
     const session = await auth();
     if (!session?.user?.id) return unauthorized();
 

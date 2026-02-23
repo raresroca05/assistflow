@@ -3,6 +3,8 @@ import type { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 
 // Security headers applied to ALL responses (ASVS 14.4)
+// In production, remove 'unsafe-eval' from script-src (TD-001 resolved)
+const isDev = process.env.NODE_ENV !== "production";
 const securityHeaders: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
@@ -14,7 +16,9 @@ const securityHeaders: Record<string, string> = {
     "max-age=63072000; includeSubDomains; preload",
   "Content-Security-Policy": [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval'", // Tighten in production (TD-001)
+    isDev
+      ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+      : "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https:",
     "font-src 'self'",
@@ -42,6 +46,7 @@ const PROTECTED_PREFIXES = [
   "/api/chat",
   "/api/history",
   "/api/connections",
+  "/api/settings",
 ];
 
 // Admin route prefixes — must be ADMIN role

@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { ChatService } from "@/services/chat.service";
+import { applyRateLimit } from "@/lib/with-rate-limit";
 import { errorResponse, unauthorized } from "@/lib/errors";
 
 // GET /api/chat — list recent conversations for sidebar
@@ -22,6 +23,9 @@ export async function GET() {
 // POST /api/chat — create a new conversation
 export async function POST(request: Request) {
   try {
+    const limited = await applyRateLimit();
+    if (limited) return limited;
+
     const session = await auth();
     if (!session?.user?.id) return unauthorized();
 
