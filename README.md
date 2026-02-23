@@ -1,36 +1,111 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AssistFlow
 
-## Getting Started
+AI-powered automation platform with 800+ app integrations via Composio.
 
-First, run the development server:
+## Quick Start
+
+> New to the project? Follow the [Getting Started Guide](docs/setup/getting-started.md).
+
+### Prerequisites
+
+- Node.js >= 20
+- PostgreSQL >= 15
+- A Composio account ([composio.dev](https://composio.dev))
+- An Anthropic API key
+- (Optional) Google OAuth credentials
+
+### 1. Clone & install
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone <repo-url>
+cd assistflow
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Configure environment
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cp .env.example .env.local
+# Fill in all values -- see docs/setup/environment-vars.md for details
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 3. Set up database
 
-## Learn More
+```bash
+npx prisma migrate dev
+npx prisma db seed     # Creates admin user + default toolkits
+```
 
-To learn more about Next.js, take a look at the following resources:
+> **Default admin credentials (local dev only):**
+> Email: `admin@assistflow.local` / Password: `ChangeMe123456`
+> WARNING: Change immediately after first login.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 4. Run
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run dev            # http://localhost:3000
+```
 
-## Deploy on Vercel
+## Documentation
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Topic | Link |
+|-------|------|
+| **Setup & Installation** | [docs/setup/getting-started.md](docs/setup/getting-started.md) |
+| **Environment Variables** | [docs/setup/environment-vars.md](docs/setup/environment-vars.md) |
+| **Database Setup** | [docs/setup/database-setup.md](docs/setup/database-setup.md) |
+| **External Services** | [docs/setup/external-services.md](docs/setup/external-services.md) |
+| **Troubleshooting** | [docs/setup/troubleshooting.md](docs/setup/troubleshooting.md) |
+| | |
+| **Architecture Overview** | [docs/architecture/overview.md](docs/architecture/overview.md) |
+| **Service Objects Pattern** | [docs/architecture/service-objects.md](docs/architecture/service-objects.md) |
+| **Repository Pattern** | [docs/architecture/repository-pattern.md](docs/architecture/repository-pattern.md) |
+| **Data Model** | [docs/architecture/data-model.md](docs/architecture/data-model.md) |
+| | |
+| **Architecture Decisions** | [docs/adr/](docs/adr/) |
+| **Security & CASA Compliance** | [docs/security/casa-compliance.md](docs/security/casa-compliance.md) |
+| **Threat Model** | [docs/security/threat-model.md](docs/security/threat-model.md) |
+| **Auth Security** | [docs/security/auth-security.md](docs/security/auth-security.md) |
+| **API Security** | [docs/security/api-security.md](docs/security/api-security.md) |
+| | |
+| **API Reference** | [docs/api/overview.md](docs/api/overview.md) |
+| **Tech Debt Tracker** | [docs/tech-debt/current.md](docs/tech-debt/current.md) |
+| **Runbooks** | [docs/runbooks/](docs/runbooks/) |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Architecture
+
+```
+Presentation (app/, components/)  -->  thin controllers, React UI
+Service Layer (services/)         -->  all business logic
+Repository Layer (repositories/)  -->  data access (Prisma)
+Infrastructure (lib/)             -->  SDK clients, configs, utilities
+```
+
+> See [docs/architecture/service-objects.md](docs/architecture/service-objects.md) for full rules.
+
+Route handlers are thin controllers (10-15 lines max). All business logic, validation, authorization, and audit logging lives in service objects. Repositories handle data access with every user-data query scoped to `userId`.
+
+## Git Workflow
+
+- `main` = stable foundation (protected, PRs only)
+- Features: `git checkout -b feature/xxx main` --> PR --> squash merge
+- Commits: `feat(scope):`, `fix(scope):`, `refactor(scope):`
+- Docs ship with code: if your PR adds a feature, update relevant docs in the same PR
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| **Framework** | Next.js 15 (App Router, Server Components, Server Actions) |
+| **Language** | TypeScript (strict mode) |
+| **Frontend** | React 19, Tailwind CSS v4, Tailwind UI components |
+| **Authentication** | NextAuth.js v5 (Auth.js) -- credentials + Google OAuth |
+| **Database** | PostgreSQL (via Prisma ORM) |
+| **AI Provider** | Anthropic Claude API (`@anthropic-ai/sdk`) with streaming |
+| **Tool Integration** | Composio TypeScript SDK (`@composio/core`) |
+| **State Management** | React Server Components + `nuqs` for URL state, `zustand` for client state |
+| **Real-time** | Server-Sent Events (SSE) for streaming AI responses |
+| **Password Hashing** | `argon2` (PHC winner, OWASP recommended) |
+| **Rate Limiting** | `@upstash/ratelimit` + Redis (in-memory fallback for dev) |
+| **Input Validation** | `zod` on every boundary (client, server, API) |
+| **Security Target** | CASA Tier 2 / OWASP ASVS Level 2 |
+| **Deployment** | Vercel (or Docker for self-hosting) |
