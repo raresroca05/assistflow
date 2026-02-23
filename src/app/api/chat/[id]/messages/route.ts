@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { ChatService } from "@/services/chat.service";
 import { MessageRepository } from "@/repositories/message.repository";
+import { streamChatCompletion, autoTitle } from "@/services/ai.service";
 import { checkRateLimit, rateLimiters } from "@/lib/rate-limit";
 import { errorResponse, unauthorized } from "@/lib/errors";
 import { sseHeaders } from "@/lib/utils";
@@ -39,43 +40,53 @@ export async function POST(
       );
     }
 
-    // SSE streaming response (stub — returns echo response)
-    // This will be replaced with actual AI integration in feature/ai-integration
+    // Check if this is the first message (for auto-titling)
+    const messageCount = await MessageRepository.countByConversation(
+      conversationId,
+    );
+    const isFirstMessage = messageCount <= 1;
+
+    // SSE streaming response with real AI
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
       async start(controller) {
-        const stubResponse =
-          "I'm AssistFlow, your AI assistant. AI integration is coming soon! " +
-          "For now, I can confirm your message was received: " +
-          `"${body.message.slice(0, 100)}"`;
+        try {
+          await streamChatCompletion(session.user.id, conversationId, {
+            onTextDelta(text) {
+              const event = `data: ${JSON.stringify({ type: "text_delta", text })}\n\n`;
+              controller.enqueue(encoder.encode(event));
+            },
+            onToolUse(toolName) {
+              const event = `data: ${JSON.stringify({ type: "tool_use", tool: toolName })}\n\n`;
+              controller.enqueue(encoder.encode(event));
+            },
+            onDone(messageId) {
+              const event = `data: ${JSON.stringify({ type: "done", messageId })}\n\n`;
+              controller.enqueue(encoder.encode(event));
+              controller.close();
+            },
+            onError(error) {
+              const event = `data: ${JSON.stringify({ type: "error", error })}\n\n`;
+              controller.enqueue(encoder.encode(event));
+              controller.close();
+            },
+          });
 
-        // Simulate streaming by sending word by word
-        const words = stubResponse.split(" ");
-        let fullText = "";
-
-        for (const word of words) {
-          fullText += (fullText ? " " : "") + word;
-          const event = `data: ${JSON.stringify({ type: "text_delta", text: word + " " })}\n\n`;
+          // Auto-title after first exchange
+          if (isFirstMessage) {
+            const newTitle = await autoTitle(conversationId, body.message);
+            // Send title update event (client can update sidebar)
+            // Note: stream is already closed, so we do this as a best-effort
+            // The client will refresh the sidebar anyway
+            void newTitle; // Title is saved by autoTitle
+          }
+        } catch (err) {
+          const errorMsg =
+            err instanceof Error ? err.message : "AI service error";
+          const event = `data: ${JSON.stringify({ type: "error", error: errorMsg })}\n\n`;
           controller.enqueue(encoder.encode(event));
-          // Small delay to simulate streaming
-          await new Promise((r) => setTimeout(r, 30));
+          controller.close();
         }
-
-        // Store the assistant message
-        const assistantMessage = await MessageRepository.create({
-          conversationId,
-          role: "assistant",
-          content: fullText,
-        });
-
-        // Send done event with message id
-        const doneEvent = `data: ${JSON.stringify({
-          type: "done",
-          messageId: assistantMessage.id,
-        })}\n\n`;
-        controller.enqueue(encoder.encode(doneEvent));
-
-        controller.close();
       },
     });
 

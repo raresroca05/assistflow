@@ -103,6 +103,17 @@ export function useChat({ conversationId }: UseChatOptions = {}) {
                 setStreamingText(accumulated);
               }
 
+              if (payload.type === "tool_use") {
+                // Show tool execution in streaming
+                setStreamingText(
+                  accumulated + `\n\n_Using tool: ${payload.tool}..._`,
+                );
+              }
+
+              if (payload.type === "error") {
+                setError(payload.error || "AI service error");
+              }
+
               if (payload.type === "done") {
                 // Replace streaming with final message
                 const assistantMsg: ChatMessage = {
