@@ -25,6 +25,17 @@ export class ToolkitRepository {
     });
   }
 
+  static async create(data: {
+    slug: string;
+    name: string;
+    description?: string | null;
+    icon?: string | null;
+    category?: string | null;
+    enabled?: boolean;
+  }) {
+    return prisma.toolkitConfig.create({ data });
+  }
+
   static async findByCategory(category: string) {
     return prisma.toolkitConfig.findMany({
       where: { category },

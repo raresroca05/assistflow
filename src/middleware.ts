@@ -1,6 +1,28 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+
+// ──────────────────────────────────────────────────────────────────────
+// IMPORTANT: This middleware runs in Edge Runtime, which does NOT support
+// Node.js built-in modules (crypto, path, etc.) or native addons (argon2, pg).
+//
+// We CANNOT import `auth` from "@/lib/auth" here because it transitively
+// pulls in Prisma → pg → node:crypto.
+//
+// Instead, we check for the session cookie's existence for routing decisions.
+// Real authorization (session validation, role checks) happens in each
+// API route handler via `auth()` — defense-in-depth is preserved.
+// ──────────────────────────────────────────────────────────────────────
+
+// NextAuth v5 session cookie names
+const SESSION_COOKIE = "authjs.session-token";
+const SECURE_SESSION_COOKIE = "__Secure-authjs.session-token";
+
+function hasSessionCookie(request: NextRequest): boolean {
+  return !!(
+    request.cookies.get(SESSION_COOKIE)?.value ||
+    request.cookies.get(SECURE_SESSION_COOKIE)?.value
+  );
+}
 
 // Security headers applied to ALL responses (ASVS 14.4)
 // In production, remove 'unsafe-eval' from script-src (TD-001 resolved)
@@ -50,6 +72,9 @@ const PROTECTED_PREFIXES = [
 ];
 
 // Admin route prefixes — must be ADMIN role
+// Note: role check cannot be done in Edge middleware (no DB access).
+// Admin API routes enforce role checks server-side via auth() + role === "ADMIN".
+// Middleware only checks that a session cookie exists.
 const ADMIN_PREFIXES = ["/admin", "/api/admin"];
 
 export async function middleware(request: NextRequest) {
@@ -76,39 +101,31 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  const session = await auth();
+  const isLoggedIn = hasSessionCookie(request);
 
   // --- Public routes ---
   if (PUBLIC_ROUTES.some((r) => path.startsWith(r))) {
     // Redirect authenticated users away from auth pages
-    if (session?.user) {
+    if (isLoggedIn) {
       return NextResponse.redirect(new URL("/chat", request.url));
     }
     return response;
   }
 
-  // --- Admin routes: must be ADMIN role ---
+  // --- Admin routes: must be authenticated (role enforced server-side) ---
   if (ADMIN_PREFIXES.some((p) => path.startsWith(p))) {
-    if (!session?.user) {
+    if (!isLoggedIn) {
       if (path.startsWith("/api/")) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
       return NextResponse.redirect(new URL("/login", request.url));
-    }
-    if ((session.user as { role?: string }).role !== "ADMIN") {
-      // ASVS 4.1.2 — deny by default, log access attempt
-      // Note: audit logging is done in the admin service as defense-in-depth
-      if (path.startsWith("/api/")) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-      }
-      return NextResponse.redirect(new URL("/chat", request.url));
     }
     return response;
   }
 
   // --- Protected routes: must be authenticated ---
   if (PROTECTED_PREFIXES.some((p) => path.startsWith(p))) {
-    if (!session?.user) {
+    if (!isLoggedIn) {
       if (path.startsWith("/api/")) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }

@@ -22,6 +22,35 @@ export async function GET() {
   }
 }
 
+// POST /api/admin/toolkits — add a new toolkit from Composio by slug
+export async function POST(request: Request) {
+  try {
+    const limited = await applyRateLimit();
+    if (limited) return limited;
+
+    const session = await auth();
+    if (!session?.user?.id) return unauthorized();
+    if ((session.user as { role?: Role }).role !== "ADMIN") return forbidden();
+
+    const body = await request.json();
+    const result = await AdminService.addToolkit(
+      session.user.id,
+      body.slug ?? "",
+    );
+
+    if (!result.success) {
+      return Response.json(
+        { error: result.error.message },
+        { status: result.error.statusCode },
+      );
+    }
+
+    return Response.json(result.data, { status: 201 });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
 // PATCH /api/admin/toolkits — toggle toolkit enabled
 export async function PATCH(request: Request) {
   try {

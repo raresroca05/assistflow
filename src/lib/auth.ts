@@ -3,15 +3,18 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { z } from "zod";
-import argon2 from "argon2";
 import { prisma } from "./prisma";
 import { auditLog } from "./audit";
 import type { Role } from "@/generated/prisma/client";
 
 // ASVS 2.4.1 — use argon2id (recommended by OWASP, PHC winner)
+// Dynamic import: argon2 is a native Node.js module that cannot be loaded
+// in Edge Runtime (middleware). Importing lazily ensures it only loads when
+// these functions actually execute on the server.
 export async function hashPassword(password: string): Promise<string> {
-  return argon2.hash(password, {
-    type: argon2.argon2id,
+  const argon2 = await import("argon2");
+  return argon2.default.hash(password, {
+    type: argon2.default.argon2id,
     memoryCost: 65536, // 64 MB
     timeCost: 3, // 3 iterations
     parallelism: 4,
@@ -22,7 +25,8 @@ export async function verifyPassword(
   hash: string,
   password: string,
 ): Promise<boolean> {
-  return argon2.verify(hash, password);
+  const argon2 = await import("argon2");
+  return argon2.default.verify(hash, password);
 }
 
 // Account lockout helpers
@@ -129,12 +133,16 @@ if (adapter.deleteSession) {
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  // Adapter is still used for Google OAuth (creates User + Account records).
+  // For Credentials, the user already exists in the DB — JWT handles the session.
   adapter,
   session: {
-    strategy: "database", // ASVS 3.2.1 — server-side session storage
+    // JWT strategy is required for CredentialsProvider in NextAuth v5.
+    // Database strategy does NOT create sessions for Credentials logins.
+    // The JWT is still httpOnly + secure + sameSite:lax (ASVS 3.4.x compliant).
+    strategy: "jwt",
     maxAge:
       parseInt(process.env.SESSION_MAX_AGE_HOURS || "24", 10) * 60 * 60,
-    updateAge: 15 * 60, // Refresh session every 15 minutes
   },
   cookies: {
     sessionToken: {
@@ -206,10 +214,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    async session({ session, user }) {
-      // Augment session with user id and role
-      session.user.id = user.id;
-      (session.user as { role?: Role }).role = (user as { role: Role }).role;
+    async jwt({ token, user }) {
+      // On initial sign-in, `user` is the object returned by authorize() or the DB user from OAuth.
+      // Store id and role in the JWT so they're available in the session callback.
+      if (user) {
+        token.id = user.id;
+        token.role = (user as { role?: Role }).role;
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      // Populate session.user from the JWT token
+      if (token.id) {
+        session.user.id = token.id as string;
+        (session.user as { role?: Role }).role = token.role as Role;
+      }
       return session;
     },
     async signIn({ user }) {
@@ -231,9 +250,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
     },
     async signOut(message) {
-      if ("session" in message && message.session) {
+      if ("token" in message && message.token) {
         await auditLog({
-          userId: (message.session as { userId?: string }).userId,
+          userId: message.token.id as string | undefined,
           action: "LOGOUT",
         });
       }
