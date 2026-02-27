@@ -48,7 +48,7 @@ export default async function Home() {
         <div className="mx-auto max-w-4xl px-6 pb-24 pt-20 text-center sm:pt-28">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-muted px-4 py-1.5 text-sm text-muted-foreground">
             <Zap className="h-3.5 w-3.5 text-primary" />
-            Powered by Claude &amp; Composio
+            AI-Powered Automation
           </div>
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
             Your AI-Powered{" "}
@@ -98,7 +98,7 @@ export default async function Home() {
               </div>
               <h3 className="mt-4 text-lg font-semibold">AI Chat</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Have natural conversations powered by Claude. Ask questions,
+                Have natural conversations with a powerful AI. Ask questions,
                 get analysis, draft content, or instruct the AI to take
                 actions on your behalf.
               </p>
@@ -114,8 +114,8 @@ export default async function Home() {
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 Connect Gmail, GitHub, Slack, Notion, HubSpot, and hundreds
-                more through Composio. The AI can read, write, and act across
-                all your connected apps.
+                more. The AI can read, write, and act across all your
+                connected apps.
               </p>
             </div>
 
@@ -185,8 +185,8 @@ export default async function Home() {
               <h3 className="mt-4 text-lg font-semibold">Admin Dashboard</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 Manage users, control which toolkits are available, review
-                audit logs, and add new integrations from Composio — all from
-                a dedicated admin panel.
+                audit logs, and add new integrations — all from a dedicated
+                admin panel.
               </p>
             </div>
           </div>
