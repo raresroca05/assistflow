@@ -8,8 +8,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   CreditCard,
-  Zap,
 } from "lucide-react";
+import { Logo } from "@/components/ui/logo";
 
 interface BillingData {
   plan: keyof typeof PLAN_LIMITS;
@@ -179,9 +179,9 @@ export default function BillingPage() {
       <div className="mt-8 rounded-lg border border-border bg-background p-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-              <Zap className="h-5 w-5 text-primary" />
-            </div>
+            <span className="text-[2.5rem]">
+              <Logo showText={false} />
+            </span>
             <div>
               <h2 className="text-lg font-semibold">
                 {planNames[data.plan] ?? data.plan} Plan

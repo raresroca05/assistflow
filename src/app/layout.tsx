@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "AssistFlow",
   description:
-    "AI-powered automation platform with 800+ app integrations via Composio",
+    "AI-powered automation platform with 800+ app integrations",
 };
 
 export default function RootLayout({

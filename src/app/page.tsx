@@ -10,6 +10,7 @@ import {
   Clock,
   Check,
 } from "lucide-react";
+import { Logo } from "@/components/ui/logo";
 
 export default async function Home() {
   const session = await auth();
@@ -22,9 +23,8 @@ export default async function Home() {
       {/* ── Navigation ── */}
       <header className="sticky top-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-lg">
         <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <Link href="/" className="flex items-center gap-2 text-lg font-bold">
-            <Zap className="h-6 w-6 text-primary" />
-            AssistFlow
+          <Link href="/" className="text-2xl">
+            <Logo />
           </Link>
           <div className="flex items-center gap-3">
             <Link
@@ -378,10 +378,9 @@ export default async function Home() {
       {/* ── Footer ── */}
       <footer className="border-t border-border py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 sm:flex-row">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <Zap className="h-4 w-4 text-primary" />
-            AssistFlow
-          </div>
+          <span className="text-base">
+            <Logo textClassName="text-sm font-medium" />
+          </span>
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
             <Link href="/login" className="transition-colors hover:text-foreground">
               Sign In

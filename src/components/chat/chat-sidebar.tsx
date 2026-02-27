@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { cn, getDateGroup, truncate, type DateGroup } from "@/lib/utils";
 import { UserMenu } from "@/components/layout/user-menu";
+import { Logo } from "@/components/ui/logo";
 
 export interface SidebarConversation {
   id: string;
@@ -97,6 +98,13 @@ export function ChatSidebar({
 
   return (
     <div className="flex h-full flex-col bg-sidebar-bg">
+      {/* Brand */}
+      <div className="px-4 pt-3 text-xl">
+        <Link href="/chat">
+          <Logo />
+        </Link>
+      </div>
+
       {/* Top: New Chat + Search */}
       <div className="flex flex-col gap-2 p-3">
         <button
@@ -120,7 +128,7 @@ export function ChatSidebar({
       </div>
 
       {/* Conversation list */}
-      <nav className="flex-1 overflow-y-auto px-2 pb-2">
+      <nav className="flex-1 overflow-hidden px-2 pb-2">
         {Array.from(grouped.entries()).map(([group, convs]) => (
           <div key={group} className="mb-3">
             <h3 className="mb-1 px-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">

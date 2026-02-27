@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/ui/logo";
 
 interface AuthCardProps {
   title: string;
@@ -16,8 +17,8 @@ export function AuthCard({
   return (
     <div className="rounded-xl border border-border bg-background p-8 shadow-sm">
       <div className="mb-6 text-center">
-        <Link href="/" className="mb-4 inline-block text-xl font-bold">
-          AssistFlow
+        <Link href="/" className="mb-4 inline-block text-2xl">
+          <Logo />
         </Link>
         <h1 className="text-2xl font-bold">{title}</h1>
         {description && (

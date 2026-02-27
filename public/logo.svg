@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <!-- Rounded square background -->
+  <rect width="32" height="32" rx="8" fill="currentColor" class="text-primary" opacity="0.12"/>
+  <!-- Stylised lightning bolt / flow arrow -->
+  <path d="M18.5 4L10 17h5.5L13.5 28 22 15h-5.5L18.5 4z" fill="currentColor" class="text-primary"/>
+</svg>
