@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { ChatService } from "@/services/chat.service";
 import { MessageRepository } from "@/repositories/message.repository";
+import { UsageService } from "@/services/usage.service";
 import { streamChatCompletion, autoTitle } from "@/services/ai.service";
 import { checkRateLimit, rateLimiters } from "@/lib/rate-limit";
 import { errorResponse, unauthorized } from "@/lib/errors";
@@ -20,6 +21,15 @@ export async function POST(
       return Response.json(
         { error: "Too many messages. Please slow down." },
         { status: 429 },
+      );
+    }
+
+    // Check token quota before processing
+    const quota = await UsageService.checkTokenQuota(session.user.id);
+    if (!quota.success) {
+      return Response.json(
+        { error: quota.error.message },
+        { status: quota.error.statusCode },
       );
     }
 
@@ -74,7 +84,7 @@ export async function POST(
 
           // Auto-title after first exchange
           if (isFirstMessage) {
-            const newTitle = await autoTitle(conversationId, body.message);
+            const newTitle = await autoTitle(session.user.id, conversationId, body.message);
             // Send title update event (client can update sidebar)
             // Note: stream is already closed, so we do this as a best-effort
             // The client will refresh the sidebar anyway

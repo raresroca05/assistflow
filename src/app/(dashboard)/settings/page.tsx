@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Loader2, Shield, Database } from "lucide-react";
+import { Loader2, Shield, Database, CreditCard } from "lucide-react";
 
 interface UserProfile {
   id: string;
@@ -130,7 +130,20 @@ export default function SettingsPage() {
       </div>
 
       {/* Quick Links */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <Link
+          href="/settings/billing"
+          className="flex items-center gap-3 rounded-lg border border-border bg-background p-4 transition-colors hover:bg-muted/50"
+        >
+          <CreditCard className="h-5 w-5 text-muted-foreground" />
+          <div>
+            <p className="font-medium">Billing & Usage</p>
+            <p className="text-xs text-muted-foreground">
+              Plan, tokens & subscriptions
+            </p>
+          </div>
+        </Link>
+
         <Link
           href="/settings/security"
           className="flex items-center gap-3 rounded-lg border border-border bg-background p-4 transition-colors hover:bg-muted/50"

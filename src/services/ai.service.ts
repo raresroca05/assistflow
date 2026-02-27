@@ -4,6 +4,7 @@ import { getComposio } from "@/lib/composio";
 import { MessageRepository } from "@/repositories/message.repository";
 import { ChatRepository } from "@/repositories/chat.repository";
 import { ConnectionRepository } from "@/repositories/connection.repository";
+import { UsageService } from "@/services/usage.service";
 import { auditLog } from "@/lib/audit";
 import { sanitizeToolResult } from "@/lib/sanitize";
 import type { Prisma } from "@/generated/prisma/client";
@@ -174,6 +175,13 @@ export async function streamChatCompletion(
   conversationId: string,
   callbacks: StreamCallbacks,
 ): Promise<void> {
+  // Pre-check token quota before making the expensive AI call
+  const quotaCheck = await UsageService.checkTokenQuota(userId);
+  if (!quotaCheck.success) {
+    callbacks.onError(quotaCheck.error.message);
+    return;
+  }
+
   const anthropic = getAnthropic();
 
   // Load conversation history
@@ -242,6 +250,7 @@ export async function streamChatCompletion(
     };
 
     const stream = anthropic.messages.stream(requestParams);
+    let streamUsage = { input_tokens: 0, output_tokens: 0 };
 
     let fullText = "";
     const toolCalls: Array<{
@@ -290,6 +299,19 @@ export async function streamChatCompletion(
         currentToolName = "";
         currentToolInput = "";
       }
+    }
+
+    // Capture token usage from the stream
+    try {
+      const finalMsg = await stream.finalMessage();
+      streamUsage = finalMsg.usage;
+      await UsageService.recordTokenUsage(
+        userId,
+        finalMsg.usage.input_tokens,
+        finalMsg.usage.output_tokens,
+      );
+    } catch {
+      // Non-critical: usage recording should not break the chat
     }
 
     // If Claude used tools, execute them and continue the loop
@@ -351,6 +373,7 @@ export async function streamChatCompletion(
       conversationId,
       role: "assistant",
       content: fullText,
+      tokenCount: streamUsage.input_tokens + streamUsage.output_tokens,
     });
 
     callbacks.onDone(assistantMessage.id);
@@ -372,6 +395,7 @@ export async function streamChatCompletion(
  * Uses a cheap Claude call to summarize the first message into a short title.
  */
 export async function autoTitle(
+  userId: string,
   conversationId: string,
   firstUserMessage: string,
 ): Promise<string> {
@@ -388,6 +412,13 @@ export async function autoTitle(
         },
       ],
     });
+
+    // Track auto-title token usage
+    await UsageService.recordTokenUsage(
+      userId,
+      response.usage.input_tokens,
+      response.usage.output_tokens,
+    );
 
     const title =
       response.content[0]?.type === "text"

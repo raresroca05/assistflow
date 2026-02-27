@@ -1,6 +1,7 @@
 import { getComposio } from "@/lib/composio";
 import { ConnectionRepository } from "@/repositories/connection.repository";
 import { ToolkitRepository } from "@/repositories/toolkit.repository";
+import { UsageService } from "@/services/usage.service";
 import { auditLog } from "@/lib/audit";
 import { BaseService, type Result } from "./base.service";
 
@@ -58,6 +59,12 @@ class ConnectionServiceClass extends BaseService {
     userId: string,
     toolkitSlug: string,
   ): Promise<Result<{ redirectUrl: string }>> {
+    // Check connection limit before starting OAuth
+    const limitCheck = await UsageService.checkConnectionQuota(userId);
+    if (!limitCheck.success) {
+      return this.fail(limitCheck.error.message, limitCheck.error.statusCode);
+    }
+
     // Verify toolkit exists and is enabled
     const toolkit = await ToolkitRepository.findBySlug(toolkitSlug);
     if (!toolkit || !toolkit.enabled) {

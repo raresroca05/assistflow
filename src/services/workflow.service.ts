@@ -6,6 +6,7 @@ import { getAnthropic, DEFAULT_MODEL } from "@/lib/anthropic";
 import { auditLog } from "@/lib/audit";
 import { sanitizeText } from "@/lib/sanitize";
 import { createWorkflowSchema } from "@/schemas/workflow.schema";
+import { UsageService } from "@/services/usage.service";
 import { BaseService, type Result } from "./base.service";
 
 class WorkflowServiceClass extends BaseService {
@@ -270,7 +271,17 @@ class WorkflowServiceClass extends BaseService {
           ? allMessages.slice(-MAX_WORKFLOW_HISTORY)
           : allMessages;
 
-      // 5. Call Anthropic with the full conversation history
+      // 5. Check token quota before making the AI call
+      const quotaCheck = await UsageService.checkTokenQuota(workflow.userId);
+      if (!quotaCheck.success) {
+        await WorkflowExecutionRepository.markFailed(
+          execution.id,
+          "Monthly token limit reached",
+        );
+        throw new Error("Monthly token limit reached");
+      }
+
+      // 6. Call Anthropic with the full conversation history
       const anthropic = getAnthropic();
       const response = await anthropic.messages.create({
         model: DEFAULT_MODEL,
@@ -285,7 +296,14 @@ class WorkflowServiceClass extends BaseService {
           ? response.content[0].text
           : "No response generated.";
 
-      // 6. Store the assistant response in the same conversation
+      // 7. Record token usage
+      await UsageService.recordTokenUsage(
+        workflow.userId,
+        response.usage.input_tokens,
+        response.usage.output_tokens,
+      );
+
+      // 8. Store the assistant response in the same conversation
       await MessageRepository.create({
         conversationId,
         role: "assistant",
