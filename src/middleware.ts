@@ -95,6 +95,11 @@ export async function middleware(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
 
+  // Health check endpoint for load balancers
+  if (path === "/elb-ping") {
+    return new NextResponse("ok", { status: 200 });
+  }
+
   // Skip auth check for static files and NextAuth API routes
   if (
     path.startsWith("/_next") ||
