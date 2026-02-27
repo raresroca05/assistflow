@@ -13,6 +13,7 @@ import {
   MoreHorizontal,
   Pencil,
   Trash2,
+  Zap,
 } from "lucide-react";
 import { cn, getDateGroup, truncate, type DateGroup } from "@/lib/utils";
 import { UserMenu } from "@/components/layout/user-menu";
@@ -249,6 +250,19 @@ export function ChatSidebar({
         >
           <History className="h-4 w-4" />
           History
+        </Link>
+        <Link
+          href="/workflows"
+          className={cn(
+            "flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted",
+            pathname === "/workflows" ||
+              pathname.startsWith("/workflows/")
+              ? "bg-muted font-medium"
+              : "",
+          )}
+        >
+          <Zap className="h-4 w-4" />
+          Workflows
         </Link>
         <Link
           href="/connections"

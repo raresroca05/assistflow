@@ -65,10 +65,12 @@ const PROTECTED_PREFIXES = [
   "/history",
   "/connections",
   "/settings",
+  "/workflows",
   "/api/chat",
   "/api/history",
   "/api/connections",
   "/api/settings",
+  "/api/workflows",
 ];
 
 // Admin route prefixes — must be ADMIN role
@@ -95,6 +97,7 @@ export async function middleware(request: NextRequest) {
   if (
     path.startsWith("/_next") ||
     path.startsWith("/api/auth") ||
+    path === "/api/workflows/execute" || // Cron endpoint uses its own auth
     path === "/favicon.ico" ||
     path.startsWith("/icons")
   ) {
