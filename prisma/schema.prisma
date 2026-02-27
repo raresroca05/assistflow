@@ -167,6 +167,11 @@ model ToolkitConfig {
   @@index([category])
 }
 
+enum TokenSource {
+  CHAT
+  WORKFLOW
+}
+
 enum SubscriptionPlan {
   FREE
   BASIC
@@ -236,18 +241,19 @@ model Subscription {
 }
 
 model TokenUsage {
-  id           String   @id @default(cuid())
+  id           String      @id @default(cuid())
   userId       String
   year         Int
   month        Int // 1-12
-  inputTokens  BigInt   @default(0)
-  outputTokens BigInt   @default(0)
-  totalTokens  BigInt   @default(0)
-  updatedAt    DateTime @updatedAt
+  source       TokenSource
+  inputTokens  BigInt      @default(0)
+  outputTokens BigInt      @default(0)
+  totalTokens  BigInt      @default(0)
+  updatedAt    DateTime    @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, year, month])
+  @@unique([userId, year, month, source])
   @@index([userId, year, month])
 }
 

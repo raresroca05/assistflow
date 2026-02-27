@@ -309,6 +309,7 @@ export async function streamChatCompletion(
         userId,
         finalMsg.usage.input_tokens,
         finalMsg.usage.output_tokens,
+        "CHAT",
       );
     } catch {
       // Non-critical: usage recording should not break the chat
@@ -418,6 +419,7 @@ export async function autoTitle(
       userId,
       response.usage.input_tokens,
       response.usage.output_tokens,
+      "CHAT",
     );
 
     const title =

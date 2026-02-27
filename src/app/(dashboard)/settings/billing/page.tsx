@@ -13,7 +13,7 @@ import {
 
 interface BillingData {
   plan: keyof typeof PLAN_LIMITS;
-  tokens: { used: number; limit: number };
+  tokens: { used: number; limit: number; chat: number; workflow: number };
   connections: { used: number; limit: number };
   subscription: {
     status: string;
@@ -233,10 +233,44 @@ export default function BillingPage() {
         <h2 className="text-lg font-semibold">Usage This Month</h2>
         <div className="mt-4 space-y-6">
           <UsageMeter
-            label="Token Usage"
+            label="Total Token Usage"
             used={data.tokens.used}
             limit={data.tokens.limit}
           />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-md bg-muted/50 p-3">
+              <div className="flex items-center justify-between text-sm">
+                <span className="font-medium">Chat</span>
+                <span className="text-muted-foreground">
+                  {formatTokens(data.tokens.chat)}
+                </span>
+              </div>
+              <div className="mt-2 h-1.5 w-full rounded-full bg-muted">
+                <div
+                  className="h-1.5 rounded-full bg-primary/70 transition-all"
+                  style={{
+                    width: `${data.tokens.limit > 0 ? Math.min((data.tokens.chat / data.tokens.limit) * 100, 100) : 0}%`,
+                  }}
+                />
+              </div>
+            </div>
+            <div className="rounded-md bg-muted/50 p-3">
+              <div className="flex items-center justify-between text-sm">
+                <span className="font-medium">Workflows</span>
+                <span className="text-muted-foreground">
+                  {formatTokens(data.tokens.workflow)}
+                </span>
+              </div>
+              <div className="mt-2 h-1.5 w-full rounded-full bg-muted">
+                <div
+                  className="h-1.5 rounded-full bg-primary/70 transition-all"
+                  style={{
+                    width: `${data.tokens.limit > 0 ? Math.min((data.tokens.workflow / data.tokens.limit) * 100, 100) : 0}%`,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
           <UsageMeter
             label="Connected Apps"
             used={data.connections.used}

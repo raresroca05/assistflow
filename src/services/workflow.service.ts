@@ -301,6 +301,7 @@ class WorkflowServiceClass extends BaseService {
         workflow.userId,
         response.usage.input_tokens,
         response.usage.output_tokens,
+        "WORKFLOW",
       );
 
       // 8. Store the assistant response in the same conversation

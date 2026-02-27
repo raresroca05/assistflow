@@ -4,10 +4,16 @@ import { TokenUsageRepository } from "@/repositories/token-usage.repository";
 import { ConnectionRepository } from "@/repositories/connection.repository";
 import { SubscriptionRepository } from "@/repositories/subscription.repository";
 import { BaseService, type Result } from "./base.service";
+import type { TokenSource } from "@/generated/prisma/client";
 
 interface UsageSummary {
   plan: string;
-  tokens: { used: number; limit: number };
+  tokens: {
+    used: number;
+    limit: number;
+    chat: number;
+    workflow: number;
+  };
   connections: { used: number; limit: number };
   subscription: {
     status: string;
@@ -32,7 +38,7 @@ class UsageServiceClass extends BaseService {
 
     const limits = getPlanLimits(user.subscriptionPlan);
     const usage = await TokenUsageRepository.getCurrentMonth(userId);
-    const used = Number(usage?.totalTokens ?? 0);
+    const used = Number(usage.totalTokens);
 
     if (used >= limits.monthlyTokens) {
       return this.fail(
@@ -55,11 +61,13 @@ class UsageServiceClass extends BaseService {
     userId: string,
     inputTokens: number,
     outputTokens: number,
+    source: TokenSource,
   ): Promise<void> {
     await TokenUsageRepository.incrementTokens(
       userId,
       inputTokens,
       outputTokens,
+      source,
     );
   }
 
@@ -115,8 +123,10 @@ class UsageServiceClass extends BaseService {
     return this.ok({
       plan: user.subscriptionPlan,
       tokens: {
-        used: Number(tokenUsage?.totalTokens ?? 0),
+        used: Number(tokenUsage.totalTokens),
         limit: limits.monthlyTokens,
+        chat: Number(tokenUsage.chatTokens),
+        workflow: Number(tokenUsage.workflowTokens),
       },
       connections: {
         used: connectionCount,
