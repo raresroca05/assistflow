@@ -44,7 +44,7 @@ const securityHeaders: Record<string, string> = {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https:",
     "font-src 'self'",
-    "connect-src 'self' https://api.anthropic.com https://backend.composio.dev",
+    "connect-src 'self' https://api.anthropic.com https://backend.composio.dev https://api.stripe.com https://checkout.stripe.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -71,6 +71,8 @@ const PROTECTED_PREFIXES = [
   "/api/connections",
   "/api/settings",
   "/api/workflows",
+  "/api/checkout",
+  "/api/billing",
 ];
 
 // Admin route prefixes — must be ADMIN role
@@ -98,6 +100,7 @@ export async function middleware(request: NextRequest) {
     path.startsWith("/_next") ||
     path.startsWith("/api/auth") ||
     path === "/api/workflows/execute" || // Cron endpoint uses its own auth
+    path.startsWith("/api/webhooks") || // Stripe uses its own signature auth
     path === "/favicon.ico" ||
     path.startsWith("/icons")
   ) {

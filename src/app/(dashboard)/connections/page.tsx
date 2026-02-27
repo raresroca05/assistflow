@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   useConnections,
   type ToolkitConnection,
 } from "@/hooks/useConnections";
+import { UpgradePrompt } from "@/components/billing/upgrade-prompt";
 import { cn, formatRelativeDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -118,7 +119,26 @@ function ToolkitCard({
 }
 
 export default function ConnectionsPage() {
-  const { grouped, loading, error, connect, disconnect } = useConnections();
+  const { grouped, toolkits, loading, error, connect, disconnect } =
+    useConnections();
+  const [connectionLimit, setConnectionLimit] = useState<{
+    used: number;
+    limit: number;
+  } | null>(null);
+
+  useEffect(() => {
+    async function fetchLimits() {
+      try {
+        const res = await fetch("/api/settings/billing");
+        if (!res.ok) return;
+        const data = await res.json();
+        setConnectionLimit(data.connections);
+      } catch {
+        // Non-critical
+      }
+    }
+    fetchLimits();
+  }, [toolkits]);
 
   if (loading) {
     return (
@@ -129,20 +149,37 @@ export default function ConnectionsPage() {
   }
 
   const categories = Object.keys(grouped).sort();
+  const isLimitError =
+    error?.toLowerCase().includes("connection limit") ||
+    error?.toLowerCase().includes("limit reached");
 
   return (
     <div className="overflow-y-auto p-8">
       <div className="mx-auto max-w-4xl">
-        <h1 className="text-2xl font-bold">Connected Apps</h1>
-        <p className="mt-1 text-muted-foreground">
-          Connect your apps to let AssistFlow perform actions on your behalf.
-        </p>
-
-        {error && (
-          <div className="mt-4 rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            {error}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold">Connected Apps</h1>
+            <p className="mt-1 text-muted-foreground">
+              Connect your apps to let AssistFlow perform actions on your behalf.
+            </p>
           </div>
-        )}
+          {connectionLimit && (
+            <span className="text-sm text-muted-foreground">
+              {connectionLimit.used} / {connectionLimit.limit} apps
+            </span>
+          )}
+        </div>
+
+        {error &&
+          (isLimitError ? (
+            <div className="mt-4">
+              <UpgradePrompt message={error} />
+            </div>
+          ) : (
+            <div className="mt-4 rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              {error}
+            </div>
+          ))}
 
         {categories.length === 0 && (
           <p className="mt-8 text-center text-muted-foreground">

@@ -37,6 +37,12 @@ export class ConnectionRepository {
     });
   }
 
+  static async countActiveByUser(userId: string) {
+    return prisma.userConnection.count({
+      where: { userId, status: "active" },
+    });
+  }
+
   static async findActiveByUser(userId: string) {
     return prisma.userConnection.findMany({
       where: { userId, status: "active" },
