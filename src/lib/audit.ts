@@ -30,7 +30,11 @@ export type AuditAction =
   | "ACCOUNT_DELETED"
   | "RATE_LIMIT_EXCEEDED"
   | "SESSION_TERMINATED"
-  | "ADMIN_USER_MODIFIED";
+  | "ADMIN_USER_MODIFIED"
+  | "WORKFLOW_CREATED"
+  | "WORKFLOW_PAUSED"
+  | "WORKFLOW_RESUMED"
+  | "WORKFLOW_DELETED";
 
 // Sensitive keys that must never appear in audit logs
 const SENSITIVE_KEYS = new Set([
