@@ -303,7 +303,7 @@ export default async function Home() {
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-4 w-4 text-primary" />
-                  2.5M tokens/month
+                  1.5M tokens/month
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-4 w-4 text-primary" />
@@ -337,7 +337,7 @@ export default async function Home() {
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-4 w-4 text-primary" />
-                  15M tokens/month
+                  10M tokens/month
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-4 w-4 text-primary" />

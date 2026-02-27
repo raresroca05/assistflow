@@ -262,7 +262,7 @@ export default function BillingPage() {
                 </p>
                 <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
                   <li>10 connected apps</li>
-                  <li>2.5M tokens/month</li>
+                  <li>1.5M tokens/month</li>
                 </ul>
                 <Button
                   className="mt-4 w-full"
@@ -284,7 +284,7 @@ export default function BillingPage() {
               </p>
               <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
                 <li>50 connected apps</li>
-                <li>15M tokens/month</li>
+                <li>10M tokens/month</li>
               </ul>
               <Button
                 className="mt-4 w-full"
