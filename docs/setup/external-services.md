@@ -106,6 +106,41 @@ UPSTASH_REDIS_REST_TOKEN="your_token"
 - Recommended for production to ensure rate limits persist across serverless function invocations (e.g., on Vercel).
 - The free tier is sufficient for most development and small-scale production use.
 
+## Stripe (Optional -- required for billing)
+
+Stripe handles subscription billing, plan upgrades, and payment processing.
+
+### Setting up Stripe
+
+1. Go to [stripe.com](https://stripe.com) and create an account
+2. Navigate to **Developers** > **API Keys**
+3. Copy the **Secret key** (starts with `sk_test_` for test mode or `sk_live_` for production)
+4. Create your subscription products:
+   - Go to **Products** > **Add product**
+   - Create a "Basic" product with a recurring monthly price
+   - Create a "Pro" product with a recurring monthly price
+   - Copy the **Price ID** for each (starts with `price_`)
+5. Set up the webhook endpoint:
+   - Go to **Developers** > **Webhooks** > **Add endpoint**
+   - URL: `https://your-domain.com/api/webhooks/stripe` (or use Stripe CLI for local dev)
+   - Events to listen for: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`
+   - Copy the **Signing secret** (starts with `whsec_`)
+6. Add to `.env.local`:
+
+```env
+STRIPE_SECRET_KEY="sk_test_..."
+STRIPE_WEBHOOK_SECRET="whsec_..."
+STRIPE_BASIC_PRICE_ID="price_..."
+STRIPE_PRO_PRICE_ID="price_..."
+```
+
+### Stripe notes
+
+- For local development, use [Stripe CLI](https://stripe.com/docs/stripe-cli) to forward webhooks: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`
+- Use test mode keys during development (`sk_test_*`)
+- The free tier does not require Stripe -- billing features are simply unavailable without Stripe configuration
+- Subscription state is synced via webhooks (plan changes, cancellations, payment failures)
+
 ## Summary of required accounts
 
 | Service | Required | Purpose | Free tier |
@@ -113,4 +148,5 @@ UPSTASH_REDIS_REST_TOKEN="your_token"
 | Composio | Yes | Third-party app integrations (800+ apps) | Yes |
 | Anthropic | Yes | Claude AI for chat assistant | Pay-per-use (credits available) |
 | Google Cloud | No | OAuth login with Google | Yes |
+| Stripe | No | Subscription billing and payments | Test mode available |
 | Upstash | No | Production rate limiting (Redis) | Yes |

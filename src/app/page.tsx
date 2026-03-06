@@ -382,11 +382,11 @@ export default async function Home() {
             <Logo textClassName="text-sm font-medium" />
           </span>
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
-            <Link href="/login" className="transition-colors hover:text-foreground">
-              Sign In
+            <Link href="/privacy" className="transition-colors hover:text-foreground">
+              Privacy
             </Link>
-            <Link href="/register" className="transition-colors hover:text-foreground">
-              Register
+            <Link href="/terms" className="transition-colors hover:text-foreground">
+              Terms
             </Link>
           </div>
           <p className="text-sm text-muted-foreground">

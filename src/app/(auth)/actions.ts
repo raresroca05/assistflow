@@ -73,6 +73,11 @@ export async function registerAction(
   const name = formData.get("name") as string;
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
+  const acceptedTerms = formData.get("acceptedTerms") === "on";
+
+  if (!acceptedTerms) {
+    return { error: "You must accept the Terms of Service and Privacy Policy." };
+  }
 
   const ip = await getClientIp();
   const rl = await checkRateLimit(rateLimiters.register, ip);
@@ -82,7 +87,7 @@ export async function registerAction(
     };
   }
 
-  const result = await AuthService.register({ name, email, password });
+  const result = await AuthService.register({ name, email, password, acceptedTerms: true });
 
   if (!result.success) {
     return { error: result.error.message };

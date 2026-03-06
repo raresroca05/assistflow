@@ -32,6 +32,7 @@ model User {
   lastLoginAt     DateTime?
   lastLoginIp     String?
   passwordChangedAt DateTime? // Force re-auth after password change
+  acceptedTermsAt   DateTime? // Timestamp when user accepted Terms & Privacy Policy
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

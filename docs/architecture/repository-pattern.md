@@ -23,6 +23,10 @@ Each repository corresponds to a database model and lives in `src/repositories/`
 | `ToolkitRepository` | `ToolkitConfig` | ToolkitService, ConnectionService |
 | `SessionRepository` | `UserSession` | UserService |
 | `AuditRepository` | `AuditLog` | AuditService, AdminService |
+| `WorkflowRepository` | `Workflow` | WorkflowService |
+| `WorkflowExecutionRepository` | `WorkflowExecution` | WorkflowService |
+| `SubscriptionRepository` | `Subscription` | BillingService, UsageService |
+| `TokenUsageRepository` | `TokenUsage` | UsageService, AiService |
 
 ## Base Repository
 

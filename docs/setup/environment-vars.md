@@ -13,6 +13,7 @@ These variables must be set for the application to start.
 | `NEXTAUTH_SECRET` | Session encryption key (minimum 256 bits entropy) | `openssl rand -base64 64` |
 | `ANTHROPIC_API_KEY` | Anthropic Claude API key | [console.anthropic.com](https://console.anthropic.com) |
 | `COMPOSIO_API_KEY` | Composio platform API key | [platform.composio.dev](https://platform.composio.dev) |
+| `STRIPE_SECRET_KEY` | Stripe secret API key | [dashboard.stripe.com/apikeys](https://dashboard.stripe.com/apikeys) |
 
 ## Optional
 
@@ -25,6 +26,10 @@ These variables have sensible defaults or enable optional features.
 | `GOOGLE_CLIENT_SECRET` | Google OAuth 2.0 client secret | -- |
 | `UPSTASH_REDIS_REST_URL` | Upstash Redis REST URL for production rate limiting | -- (falls back to in-memory) |
 | `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis REST auth token | -- |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret | Stripe Dashboard > Webhooks |
+| `STRIPE_BASIC_PRICE_ID` | Stripe Price ID for the Basic plan | Stripe Dashboard > Products |
+| `STRIPE_PRO_PRICE_ID` | Stripe Price ID for the Pro plan | Stripe Dashboard > Products |
+| `CRON_SECRET` | Bearer token for workflow cron endpoint authentication | Generate with `openssl rand -hex 32` |
 | `ALLOWED_ORIGINS` | CORS allowed origins (comma-separated) | `http://localhost:3000` |
 | `PASSWORD_MIN_LENGTH` | Minimum password length for registration | `12` |
 | `ACCOUNT_LOCKOUT_THRESHOLD` | Failed login attempts before account lockout | `5` |
@@ -52,9 +57,18 @@ ANTHROPIC_MODEL="claude-sonnet-4-20250514"
 # Composio (Tool integrations)
 COMPOSIO_API_KEY=""
 
+# Stripe (billing -- optional for dev, required for billing features)
+STRIPE_SECRET_KEY=""
+STRIPE_WEBHOOK_SECRET=""
+STRIPE_BASIC_PRICE_ID=""
+STRIPE_PRO_PRICE_ID=""
+
 # Rate Limiting (optional -- uses in-memory fallback in dev)
 UPSTASH_REDIS_REST_URL=""
 UPSTASH_REDIS_REST_TOKEN=""
+
+# Workflows (optional -- required for cron execution)
+CRON_SECRET=""
 
 # Security
 ALLOWED_ORIGINS="http://localhost:3000"
@@ -97,6 +111,21 @@ SESSION_MAX_AGE_HOURS="24"
 | `ANTHROPIC_API_KEY` | Server only | Yes |
 | `ANTHROPIC_MODEL` | Server only | No |
 | `COMPOSIO_API_KEY` | Server only | Yes |
+
+### Billing (Stripe)
+
+| Variable | Server/Client | Sensitive |
+|----------|--------------|-----------|
+| `STRIPE_SECRET_KEY` | Server only | Yes |
+| `STRIPE_WEBHOOK_SECRET` | Server only | Yes |
+| `STRIPE_BASIC_PRICE_ID` | Server only | No |
+| `STRIPE_PRO_PRICE_ID` | Server only | No |
+
+### Workflows
+
+| Variable | Server/Client | Sensitive |
+|----------|--------------|-----------|
+| `CRON_SECRET` | Server only | Yes |
 
 ### Rate Limiting
 

@@ -49,6 +49,7 @@ class AuthServiceClass extends BaseService {
       name,
       email,
       hashedPassword,
+      acceptedTermsAt: new Date(),
     });
 
     await auditLog({

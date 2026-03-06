@@ -17,6 +17,15 @@ Rate limiting prevents abuse and brute-force attacks. AssistFlow uses `@upstash/
 | `POST /api/connections/*/authorize` | 10 / hour | Per user | Prevent OAuth flow abuse |
 | All other endpoints | 100 / min | Per user | General API protection |
 
+### Non-Session Authentication
+
+Two endpoints use alternative authentication mechanisms:
+
+| Endpoint | Auth Mechanism | Purpose |
+|----------|---------------|---------|
+| `POST /api/workflows/execute` | `Authorization: Bearer <CRON_SECRET>` | Cron trigger for scheduled workflows |
+| `POST /api/webhooks/stripe` | Stripe signature verification (`stripe-signature` header) | Stripe webhook events |
+
 ### Rate Limit Response
 
 When a rate limit is exceeded, the API returns:
@@ -169,6 +178,12 @@ Stack traces, file paths, library versions, and database error details are NEVER
 | `/api/history/*` | Yes (session cookie) | USER or ADMIN |
 | `/api/connections/*` | Yes (session cookie) | USER or ADMIN |
 | `/api/admin/*` | Yes (session cookie) | ADMIN only |
+| `/api/workflows/*` | Yes (session cookie) | USER or ADMIN |
+| `/api/workflows/execute` | Yes (CRON_SECRET bearer token) | None (system) |
+| `/api/checkout` | Yes (session cookie) | USER or ADMIN |
+| `/api/billing/*` | Yes (session cookie) | USER or ADMIN |
+| `/api/settings/*` | Yes (session cookie) | USER or ADMIN |
+| `/api/webhooks/stripe` | Yes (Stripe signature) | None (system) |
 
 Unauthenticated requests to protected endpoints receive:
 

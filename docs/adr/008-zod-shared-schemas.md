@@ -25,6 +25,8 @@ src/schemas/
   history.schema.ts    -- historyQuerySchema, bulkActionSchema
   connection.schema.ts -- toolkitSlugSchema
   admin.schema.ts      -- toolkitToggleSchema, userQuerySchema
+  workflow.schema.ts   -- createWorkflowSchema
+  billing.schema.ts    -- checkoutSchema, portalSchema
 ```
 
 Services import schemas from `schemas/` for mandatory server-side validation. Client components can optionally import the same schemas for UI validation.

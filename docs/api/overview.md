@@ -158,4 +158,6 @@ Connection: keep-alive
 | Chat | `/api/chat/*` | [chat-endpoints.md](chat-endpoints.md) |
 | History | `/api/history/*` | [chat-endpoints.md](chat-endpoints.md) |
 | Connections | `/api/connections/*` | [connection-endpoints.md](connection-endpoints.md) |
+| Workflows | `/api/workflows/*` | [workflow-endpoints.md](workflow-endpoints.md) |
+| Billing & Settings | `/api/checkout`, `/api/billing/*`, `/api/settings/*`, `/api/webhooks/*` | [billing-endpoints.md](billing-endpoints.md) |
 | Admin | `/api/admin/*` | [admin-endpoints.md](admin-endpoints.md) |

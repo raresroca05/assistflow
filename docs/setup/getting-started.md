@@ -97,6 +97,9 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 - [ ] Admin dashboard loads at `/admin`
 - [ ] Prisma Studio works: `npx prisma studio` (opens at `localhost:5555`)
 - [ ] Connections page loads at `/connections`
+- [ ] Workflows page loads at `/workflows`
+- [ ] Settings page loads at `/settings`
+- [ ] Billing page loads at `/settings/billing`
 
 ## Project structure overview
 
@@ -104,14 +107,14 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 assistflow/
   src/
     app/         -- Presentation layer (routes, pages, API handlers)
-    services/    -- Service layer (all business logic)
-    repositories/-- Repository layer (data access via Prisma)
+    services/    -- Service layer (all business logic, 11 services)
+    repositories/-- Repository layer (data access via Prisma, 12 repositories)
     lib/         -- Infrastructure (SDK clients, configs, utilities)
-    schemas/     -- Shared Zod validation schemas
-    components/  -- React UI components
-    hooks/       -- Client-side React hooks
+    schemas/     -- Shared Zod validation schemas (7 schema files)
+    components/  -- React UI components (chat, auth, layout, billing, ui)
+    hooks/       -- Client-side React hooks (useChat, useConnections, useWorkflows)
     types/       -- TypeScript type definitions
-  prisma/        -- Database schema and migrations
+  prisma/        -- Database schema (14 models) and migrations
   docs/          -- Project documentation
   public/        -- Static assets
 ```

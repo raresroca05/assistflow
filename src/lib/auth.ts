@@ -243,10 +243,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   events: {
-    async signIn({ user }) {
+    async signIn({ user, account }) {
       if (user.id) {
         await handleSuccessfulLogin(user.id);
         await auditLog({ userId: user.id, action: "LOGIN_SUCCESS" });
+
+        // Set acceptedTermsAt for new OAuth signups (implicit consent via registration page text)
+        if (account?.provider === "google") {
+          const dbUser = await prisma.user.findUnique({
+            where: { id: user.id },
+            select: { acceptedTermsAt: true },
+          });
+          if (dbUser && !dbUser.acceptedTermsAt) {
+            await prisma.user.update({
+              where: { id: user.id },
+              data: { acceptedTermsAt: new Date() },
+            });
+          }
+        }
       }
     },
     async signOut(message) {

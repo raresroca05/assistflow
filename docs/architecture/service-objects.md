@@ -23,6 +23,9 @@ Each service handles one domain:
 | `UserService` | Profile updates, password change, session management |
 | `AdminService` | User management, audit log queries |
 | `AuditService` | Write and query audit logs |
+| `WorkflowService` | Scheduled AI workflows, execution, cron |
+| `UsageService` | Token quota enforcement, usage tracking, connection limits |
+| `BillingService` | Stripe checkout, portal, webhook processing |
 
 ### 2. Public Methods Are the Interface
 

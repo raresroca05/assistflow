@@ -29,6 +29,17 @@ export default function LoginPage() {
       }
     >
       <GoogleSignInButton />
+      <p className="mt-3 text-center text-xs text-muted-foreground">
+        By signing in, you agree to our{" "}
+        <Link href="/terms" target="_blank" className="text-primary hover:underline">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" target="_blank" className="text-primary hover:underline">
+          Privacy Policy
+        </Link>
+        .
+      </p>
       <OAuthDivider />
 
       <form action={action} className="space-y-4">

@@ -10,6 +10,8 @@ AssistFlow is a web application where authenticated users chat with an AI assist
 - Chat conversation data (potentially sensitive business and personal content)
 - Third-party OAuth connections (Gmail, GitHub, Slack, etc.)
 - AI-generated responses with tool execution capabilities
+- Billing data (Stripe customer IDs, subscription status)
+- Scheduled workflow prompts and execution history
 
 ## Trust Boundaries
 
@@ -91,6 +93,7 @@ AssistFlow is a web application where authenticated users chat with an AI assist
 | D3 | Large message payload | Zod validation limits message size (max 32,000 characters) |
 | D4 | Excessive conversation creation | Rate limited via general API limits |
 | D5 | Database resource exhaustion | Pagination on all list endpoints; query limits enforced in repositories |
+| D6 | AI token abuse via excessive chat or workflows | Per-plan monthly token quotas enforced by UsageService before every AI call; FREE: 100K, BASIC: 1.5M, PRO: 10M |
 
 ### E -- Elevation of Privilege
 
@@ -100,6 +103,8 @@ AssistFlow is a web application where authenticated users chat with an AI assist
 | E2 | User accesses another user's resources | Service-level ownership verification; every repository query includes userId |
 | E3 | Deactivated user continues to access the system | `isActive` check in NextAuth authorize callback; sessions invalidated on deactivation |
 | E4 | Privilege escalation via API manipulation | Role is stored server-side in database, not in JWT; role changes require admin service call |
+| E5 | Subscription plan spoofing | Plan is stored server-side (`User.subscriptionPlan`); only updated via verified Stripe webhooks; limits enforced in UsageService |
+| E6 | Cron endpoint abuse | Workflow execution endpoint secured by `CRON_SECRET` bearer token; not accessible via session auth |
 
 ## Risk Summary
 

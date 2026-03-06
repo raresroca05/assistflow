@@ -142,7 +142,7 @@ Never run `prisma migrate dev` or `prisma migrate reset` in production. Use `pri
 
 ## Database schema overview
 
-The schema defines 10 models:
+The schema defines 14 models:
 
 | Model | Purpose |
 |-------|---------|
@@ -156,5 +156,9 @@ The schema defines 10 models:
 | `UserConnection` | User-to-toolkit OAuth connections via Composio |
 | `ToolkitConfig` | Admin-managed toolkit availability settings |
 | `AuditLog` | Append-only security audit trail |
+| `Workflow` | Scheduled AI workflows with recurring execution |
+| `WorkflowExecution` | Execution history for each workflow run |
+| `Subscription` | Stripe subscription state synced via webhooks |
+| `TokenUsage` | Monthly token consumption tracking by source (chat/workflow) |
 
 See [docs/architecture/data-model.md](../architecture/data-model.md) for the full ER diagram and schema design decisions.

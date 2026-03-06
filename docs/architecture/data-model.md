@@ -1,6 +1,6 @@
 # Data Model
 
-AssistFlow uses PostgreSQL with Prisma ORM. The schema defines 10 models covering authentication, conversations, integrations, and auditing.
+AssistFlow uses PostgreSQL with Prisma ORM. The schema defines 14 models covering authentication, conversations, integrations, billing, workflows, and auditing.
 
 ## Entity Relationship Diagram
 
@@ -21,15 +21,21 @@ AssistFlow uses PostgreSQL with Prisma ORM. The schema defines 10 models coverin
 | lastLoginAt       |       | session_state     |              |
 | lastLoginIp       |       +-------------------+              |
 | passwordChangedAt |              |                           |
-| createdAt         |              | (provider,                |
-| updatedAt         |              |  providerAccountId) UQ    |
+| stripeCustomerId  |              | (provider,                |
+| subscriptionPlan  |              |  providerAccountId) UQ    |
+| createdAt         |                                          |
+| updatedAt         |                                          |
 +-------------------+                                          |
-  |    |    |    |                                              |
-  |    |    |    +----------------------------------------------+
-  |    |    |
-  |    |    +-------------------------------------------+
-  |    |                                                |
-  |    v                                                v
+  |    |    |    |    |    |                                    |
+  |    |    |    |    |    +------------------------------------+
+  |    |    |    |    |
+  |    |    |    |    +------------------------------------------+
+  |    |    |    |                                               |
+  |    |    |    +-------------------------------------------+   |
+  |    |    |                                                |   |
+  |    |    +-------------------------------------------+   |   |
+  |    |                                                |   |   |
+  |    v                                                v   |   |
   |  +-------------------+                    +-------------------+
   |  |   Conversation    |                    | UserConnection    |
   |  +-------------------+                    +-------------------+
@@ -82,6 +88,38 @@ AssistFlow uses PostgreSQL with Prisma ORM. The schema defines 10 models coverin
                             | used               |
                             | createdAt          |
                             +--------------------+
+
++-------------------+       +----------------------+
+|     Workflow      |       | WorkflowExecution    |
++-------------------+       +----------------------+
+| id          (PK)  |<------| id           (PK)    |
+| userId      (FK)  |       | workflowId   (FK)    |
+| prompt            |       | conversationId       |
+| intervalValue     |       | status               |
+| intervalUnit(enum)|       | error                |
+| status (enum)     |       | startedAt            |
+| conversationId    |       | completedAt          |
+| nextRunAt         |       +----------------------+
+| lastRunAt         |
+| createdAt         |
+| updatedAt         |
++-------------------+
+
++-------------------+       +-------------------+
+|   Subscription    |       |    TokenUsage     |
++-------------------+       +-------------------+
+| id          (PK)  |       | id          (PK)  |
+| userId (FK, UQ)   |       | userId      (FK)  |
+| stripeSubId (UQ)  |       | year              |
+| stripePriceId     |       | month             |
+| status            |       | source (enum)     |
+| periodStart       |       | inputTokens       |
+| periodEnd         |       | outputTokens      |
+| cancelAtPeriodEnd |       | totalTokens       |
+| createdAt         |       | updatedAt         |
+| updatedAt         |       +-------------------+
++-------------------+          (userId, year,
+                                month, source) UQ
 ```
 
 Legend: PK = Primary Key, FK = Foreign Key, UQ = Unique, ? = nullable
@@ -103,6 +141,38 @@ ARCHIVED  -- Hidden from default view, can be restored
 DELETED   -- Soft-deleted, only visible to admins
 ```
 
+### SubscriptionPlan
+
+```
+FREE   -- Default plan (100K tokens/month, 2 connections)
+BASIC  -- Paid plan (1.5M tokens/month, 10 connections)
+PRO    -- Premium plan (10M tokens/month, 50 connections)
+```
+
+### TokenSource
+
+```
+CHAT      -- Tokens used in interactive chat conversations
+WORKFLOW  -- Tokens used by scheduled workflow executions
+```
+
+### WorkflowStatus
+
+```
+ACTIVE   -- Workflow is scheduled and will execute on time
+PAUSED   -- Workflow is paused, will not execute until resumed
+DELETED  -- Soft-deleted workflow
+```
+
+### WorkflowInterval
+
+```
+HOUR   -- Execute every N hours
+DAY    -- Execute every N days
+WEEK   -- Execute every N weeks
+MONTH  -- Execute every N months
+```
+
 ## Model Details
 
 ### User
@@ -117,6 +187,8 @@ The central identity model. Supports both credential-based (email/password) and 
 | `failedLogins` | Counter for account lockout (resets on successful login) |
 | `lockedUntil` | Timestamp; account is locked until this time |
 | `passwordChangedAt` | Used to force re-authentication after password change |
+| `stripeCustomerId` | Stripe customer ID for billing (unique, nullable) |
+| `subscriptionPlan` | Current plan: FREE, BASIC, or PRO (default FREE) |
 
 ### Account
 
@@ -183,6 +255,70 @@ Admin-managed configuration for which toolkits are available to users.
 | `enabled` | Admin toggle -- users can only connect enabled toolkits |
 | `category` | Grouping: "communication", "dev_tools", "productivity", etc. |
 
+### Workflow
+
+Scheduled AI tasks that execute on a recurring basis with persistent conversation history.
+
+| Field | Purpose |
+|-------|---------|
+| `prompt` | The instruction text sent to Claude on each execution |
+| `intervalValue` | Numeric interval (e.g., 1, 6, 24) |
+| `intervalUnit` | HOUR, DAY, WEEK, or MONTH |
+| `status` | ACTIVE, PAUSED, or DELETED (soft-delete) |
+| `conversationId` | Links to a persistent Conversation for history across executions |
+| `nextRunAt` | When the workflow should next execute |
+| `lastRunAt` | When the workflow last executed |
+
+Key indexes:
+- `(status, nextRunAt)` -- cron query for due workflows
+- `(userId, status)` -- user's workflow listing
+
+### WorkflowExecution
+
+Records each execution of a workflow for audit and debugging.
+
+| Field | Purpose |
+|-------|---------|
+| `workflowId` | FK to parent Workflow |
+| `conversationId` | The conversation used for this execution |
+| `status` | "pending", "success", or "failed" |
+| `error` | Error message if execution failed (Text, nullable) |
+| `startedAt` | When execution began |
+| `completedAt` | When execution finished (null if still running) |
+
+Key index:
+- `(workflowId, startedAt DESC)` -- recent executions for a workflow
+
+### Subscription
+
+Syncs Stripe subscription state with the local database.
+
+| Field | Purpose |
+|-------|---------|
+| `userId` | One subscription per user (unique FK) |
+| `stripeSubscriptionId` | Stripe's subscription ID (unique) |
+| `stripePriceId` | Which Stripe price the user is on |
+| `status` | "active", "past_due", "canceled", "incomplete", or "trialing" |
+| `currentPeriodStart` | Billing period start date |
+| `currentPeriodEnd` | Billing period end date |
+| `cancelAtPeriodEnd` | Whether the subscription will cancel at period end |
+
+### TokenUsage
+
+Tracks monthly token consumption per user, split by source (chat vs workflow).
+
+| Field | Purpose |
+|-------|---------|
+| `userId` | FK to User |
+| `year` | Calendar year (e.g., 2025) |
+| `month` | Calendar month (1-12) |
+| `source` | CHAT or WORKFLOW -- enables per-source analytics |
+| `inputTokens` | Cumulative input tokens (BigInt) |
+| `outputTokens` | Cumulative output tokens (BigInt) |
+| `totalTokens` | Cumulative total tokens (BigInt) |
+
+The `@@unique([userId, year, month, source])` constraint enables atomic upserts (increment if exists, create if not).
+
 ### AuditLog
 
 Append-only security audit trail. Records all security-relevant events.
@@ -220,6 +356,10 @@ Standard NextAuth verification token model for email verification flows.
 | Append-only AuditLog | Immutable audit trail; `onDelete: SetNull` on User FK preserves logs after user deletion |
 | cuid() for IDs | URL-safe, collision-resistant, sortable by creation time |
 | Composite indexes | Optimized for the most common query patterns (user-scoped, status-filtered, time-sorted) |
+| BigInt for token counts | Token counts can exceed JavaScript's `Number.MAX_SAFE_INTEGER` over time; BigInt ensures precision |
+| Composite unique on TokenUsage | `(userId, year, month, source)` enables atomic upserts for concurrent increment operations |
+| Persistent workflow conversations | Workflows reuse a single conversationId across executions, giving the AI full history context |
+| Stripe subscription sync via upsert | Webhooks may arrive out of order; upsert pattern ensures idempotent state sync |
 
 ## Related Documentation
 

@@ -62,4 +62,11 @@ export class ConnectionRepository {
       data: { lastUsedAt: new Date() },
     });
   }
+
+  static async markExpired(userId: string, toolkitSlug: string) {
+    return prisma.userConnection.update({
+      where: { userId_toolkitSlug: { userId, toolkitSlug } },
+      data: { status: "expired" },
+    });
+  }
 }

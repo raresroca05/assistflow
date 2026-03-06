@@ -34,7 +34,8 @@ AssistFlow uses a layered architecture inspired by the Service Objects pattern f
 |  Services:                                                   |
 |  AuthService | ChatService | HistoryService | AiService      |
 |  ConnectionService | ToolkitService | UserService            |
-|  AdminService | AuditService                                 |
+|  AdminService | AuditService | WorkflowService              |
+|  UsageService | BillingService                               |
 +-------------------------------+-----------------------------+
                                 |
                                 v
@@ -50,7 +51,8 @@ AssistFlow uses a layered architecture inspired by the Service Objects pattern f
 |                                                              |
 |  Repositories:                                               |
 |  UserRepo | ChatRepo | MessageRepo | ConnectionRepo         |
-|  ToolkitRepo | SessionRepo | AuditRepo                      |
+|  ToolkitRepo | SessionRepo | AuditRepo | WorkflowRepo       |
+|  WorkflowExecutionRepo | SubscriptionRepo | TokenUsageRepo  |
 +-------------------------------+-----------------------------+
                                 |
                                 v
@@ -61,6 +63,7 @@ AssistFlow uses a layered architecture inspired by the Service Objects pattern f
 |  External SDKs and clients:                                  |
 |  Prisma (DB) | Anthropic (AI) | Composio (Tools)            |
 |  NextAuth (Auth) | Upstash (Rate Limiting) | Pino (Logging) |
+|  Stripe (Billing)                                           |
 |                                                              |
 |  Utilities:                                                  |
 |  errors.ts | sanitize.ts | csrf.ts | rate-limit.ts           |

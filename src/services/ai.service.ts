@@ -4,12 +4,21 @@ import { getComposio } from "@/lib/composio";
 import { MessageRepository } from "@/repositories/message.repository";
 import { ChatRepository } from "@/repositories/chat.repository";
 import { ConnectionRepository } from "@/repositories/connection.repository";
+import { ConnectionService } from "@/services/connection.service";
 import { UsageService } from "@/services/usage.service";
 import { auditLog } from "@/lib/audit";
 import { sanitizeToolResult } from "@/lib/sanitize";
 import type { Prisma } from "@/generated/prisma/client";
 
 const MAX_TOOL_ITERATIONS = 5;
+const COMPOSIO_TOOL_LIMIT = 100;
+
+/**
+ * Module-level cache mapping tool names to their toolkit slugs.
+ * Populated by getAvailableTools() and consumed by executeTool().
+ * Keyed by userId to avoid cross-user leakage.
+ */
+const toolToToolkitMap = new Map<string, Map<string, string>>();
 
 /**
  * Build a dynamic system prompt that includes the user's connected apps.
@@ -38,6 +47,10 @@ Guidelines:
 /**
  * Fetch available tool definitions from Composio for the user's connected apps.
  * Returns them in Anthropic's tool format.
+ *
+ * Side-effects:
+ * - Populates toolToToolkitMap for reliable tool→toolkit resolution in executeTool()
+ * - Verifies connection health and marks expired connections
  */
 async function getAvailableTools(
   userId: string,
@@ -48,14 +61,38 @@ async function getAvailableTools(
 
     if (activeConnections.length === 0) return [];
 
+    // Verify connection health with Composio in parallel
+    const healthChecks = await Promise.all(
+      activeConnections.map(async (c) => {
+        if (!c.composioAccountId) return { conn: c, healthy: false };
+        const healthy = await ConnectionService.verifyConnectionHealth(
+          userId,
+          c.composioAccountId,
+          c.toolkitSlug,
+        );
+        return { conn: c, healthy };
+      }),
+    );
+
+    const healthyConnections = healthChecks
+      .filter((h) => h.healthy)
+      .map((h) => h.conn);
+
+    if (healthyConnections.length === 0) return [];
+
     const composio = getComposio();
     const tools: Anthropic.Messages.Tool[] = [];
-    const toolkitSlugs = activeConnections.map((c) => c.toolkitSlug);
+    const toolkitSlugs = healthyConnections.map((c) => c.toolkitSlug);
+
+    // Build a fresh tool→toolkit map for this user
+    const userToolMap = new Map<string, string>();
 
     try {
       // Fetch tool schemas from Composio for all connected toolkits
+      // Pass limit to avoid the default cap of 20 tools
       const composioTools = await composio.tools.get(userId, {
         toolkits: toolkitSlugs,
+        limit: COMPOSIO_TOOL_LIMIT,
       });
 
       // composioTools is an array of provider-wrapped tools
@@ -64,6 +101,7 @@ async function getAvailableTools(
         name?: string;
         description?: string;
         input_schema?: Record<string, unknown>;
+        toolkit?: { slug?: string };
         function?: {
           name?: string;
           description?: string;
@@ -80,6 +118,11 @@ async function getAvailableTools(
 
         if (!name) continue;
 
+        // Build the tool→toolkit lookup from the SDK response
+        if (tool.toolkit?.slug) {
+          userToolMap.set(name.toLowerCase(), tool.toolkit.slug.toLowerCase());
+        }
+
         tools.push({
           name,
           description: description ?? `Tool from Composio`,
@@ -93,10 +136,41 @@ async function getAvailableTools(
       console.error("[AI] Failed to fetch tools from Composio:", err);
     }
 
+    // Store the map for executeTool() to use
+    toolToToolkitMap.set(userId, userToolMap);
+
     return tools;
   } catch {
     return [];
   }
+}
+
+/**
+ * Resolve which connected account owns a given tool.
+ *
+ * Strategy:
+ * 1. Use the toolToToolkitMap (populated by getAvailableTools) for an exact match
+ * 2. Fall back to prefix matching if the map doesn't have the tool
+ */
+function resolveConnectionForTool(
+  toolName: string,
+  userId: string,
+  activeConnections: Array<{ toolkitSlug: string; composioAccountId: string | null }>,
+) {
+  const userMap = toolToToolkitMap.get(userId);
+  const toolkitSlug = userMap?.get(toolName.toLowerCase());
+
+  if (toolkitSlug) {
+    return activeConnections.find(
+      (c) => c.toolkitSlug.toLowerCase() === toolkitSlug,
+    );
+  }
+
+  // Fallback: prefix matching (less reliable, but covers edge cases
+  // where getAvailableTools wasn't called in this request cycle)
+  return activeConnections.find((c) =>
+    toolName.toLowerCase().startsWith(c.toolkitSlug.toLowerCase()),
+  );
 }
 
 /**
@@ -112,10 +186,8 @@ async function executeTool(
     const connections = await ConnectionRepository.findAllByUser(userId);
     const activeConnections = connections.filter((c) => c.status === "active");
 
-    // Find the connected account for this tool
-    const conn = activeConnections.find((c) =>
-      toolName.toLowerCase().startsWith(c.toolkitSlug.toLowerCase()),
-    );
+    // Resolve the connected account using the toolkit map
+    const conn = resolveConnectionForTool(toolName, userId, activeConnections);
 
     if (!conn?.composioAccountId) {
       return `Error: No connected account found for tool "${toolName}". Ask the user to connect the app from Connections page.`;
@@ -125,6 +197,7 @@ async function executeTool(
       userId,
       connectedAccountId: conn.composioAccountId,
       arguments: toolInput,
+      dangerouslySkipVersionCheck: true,
     });
 
     await auditLog({

@@ -31,6 +31,17 @@ export default function RegisterPage() {
       }
     >
       <GoogleSignInButton />
+      <p className="mt-3 text-center text-xs text-muted-foreground">
+        By signing in with Google, you agree to our{" "}
+        <Link href="/terms" target="_blank" className="text-primary hover:underline">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" target="_blank" className="text-primary hover:underline">
+          Privacy Policy
+        </Link>
+        .
+      </p>
       <OAuthDivider />
 
       <form action={action} className="space-y-4">
@@ -89,6 +100,34 @@ export default function RegisterPage() {
           <p className="text-xs text-muted-foreground">
             Must include lowercase, uppercase, and a number
           </p>
+        </div>
+
+        <div className="flex items-start gap-2">
+          <input
+            id="acceptedTerms"
+            name="acceptedTerms"
+            type="checkbox"
+            required
+            className="mt-0.5 h-4 w-4 rounded border-border accent-primary"
+          />
+          <label htmlFor="acceptedTerms" className="text-sm text-muted-foreground">
+            I agree to the{" "}
+            <Link
+              href="/terms"
+              target="_blank"
+              className="font-medium text-primary hover:underline"
+            >
+              Terms of Service
+            </Link>{" "}
+            and{" "}
+            <Link
+              href="/privacy"
+              target="_blank"
+              className="font-medium text-primary hover:underline"
+            >
+              Privacy Policy
+            </Link>
+          </label>
         </div>
 
         <SubmitButton className="w-full" loadingText="Creating account...">

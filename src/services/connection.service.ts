@@ -129,6 +129,7 @@ class ConnectionServiceClass extends BaseService {
 
   /**
    * Disconnect (revoke) a toolkit connection.
+   * Revokes both locally and on Composio's side to fully invalidate OAuth tokens.
    */
   async disconnect(
     userId: string,
@@ -142,6 +143,20 @@ class ConnectionServiceClass extends BaseService {
       return this.fail("Connection not found", 404);
     }
 
+    // Revoke on Composio's side to invalidate the OAuth token
+    if (connection.composioAccountId) {
+      try {
+        const composio = getComposio();
+        await composio.connectedAccounts.delete(connection.composioAccountId);
+      } catch (err) {
+        // Log but don't block local revocation — the local state should still be cleaned up
+        console.error(
+          `[Connection] Failed to revoke on Composio for ${toolkitSlug}:`,
+          err,
+        );
+      }
+    }
+
     await ConnectionRepository.revoke(userId, toolkitSlug);
 
     await auditLog({
@@ -152,6 +167,36 @@ class ConnectionServiceClass extends BaseService {
     });
 
     return this.ok({ status: "revoked" });
+  }
+
+  /**
+   * Verify connection health with Composio and mark expired connections locally.
+   * Called during tool fetching to ensure stale connections don't cause silent failures.
+   */
+  async verifyConnectionHealth(
+    userId: string,
+    composioAccountId: string,
+    toolkitSlug: string,
+  ): Promise<boolean> {
+    try {
+      const composio = getComposio();
+      const account = await composio.connectedAccounts.get(composioAccountId);
+      const status = (account as { status?: string }).status;
+
+      if (status === "EXPIRED" || status === "FAILED" || status === "INACTIVE") {
+        await ConnectionRepository.markExpired(userId, toolkitSlug);
+        console.warn(
+          `[Connection] Marked ${toolkitSlug} as expired for user ${userId} (Composio status: ${status})`,
+        );
+        return false;
+      }
+
+      return true;
+    } catch {
+      // If we can't reach Composio, assume connection is still valid
+      // to avoid blocking the user on a transient network issue
+      return true;
+    }
   }
 }
 

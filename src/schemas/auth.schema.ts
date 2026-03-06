@@ -18,6 +18,9 @@ export const registerSchema = z.object({
     .transform((s) => s.trim()),
   email: z.string().email("Invalid email").max(254).toLowerCase().trim(),
   password: passwordSchema,
+  acceptedTerms: z.literal(true, {
+    error: "You must accept the Terms of Service and Privacy Policy",
+  }),
 });
 
 export const loginSchema = z.object({

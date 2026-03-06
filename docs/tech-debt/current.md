@@ -4,7 +4,6 @@ Track technical debt items. Each entry has a severity, owner, and target resolut
 
 | ID | Severity | Area | Description | Created | Target | Owner |
 |----|----------|------|-------------|---------|--------|-------|
-| TD-001 | Medium | Security | CSP still uses `unsafe-eval` for development; must be tightened for production | 2025-01-15 | Before launch | -- |
 | TD-002 | Low | Chat | No message pagination within a conversation (loads all messages at once) | 2025-01-15 | v1.1 | -- |
 | TD-003 | Medium | Composio | No webhook for OAuth completion; relying on polling to detect connection status | 2025-01-15 | v1.1 | -- |
 | TD-004 | Low | Admin | Toolkit list is not cached; refetched from database on every admin page load | 2025-01-15 | v1.1 | -- |
